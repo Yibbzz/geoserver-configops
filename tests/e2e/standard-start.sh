@@ -60,10 +60,11 @@ for jar in *-SNAPSHOT.jar; do
     fi
   done
 done
-# cog-google and the GCS blob store bring Google's client libraries in different versions, and which one Tomcat
+# cog-google and the GCS blob store bring Google's client libraries in different versions, as cog-azure and the Azure
+# blob store do Azure's (and Reactor, which those use), and which one Tomcat
 # loads depends on the folder's order: keep only the newest of each of those. (Not of everything: Jackson 2 and 3
 # share names.)
-for jar in google-*.jar gax-*.jar grpc-*.jar proto-google-*.jar gapic-*.jar; do
+for jar in google-*.jar gax-*.jar grpc-*.jar proto-google-*.jar gapic-*.jar azure-*.jar reactor-*.jar; do
   [ -e "$jar" ] || continue
   base=$(echo "$jar" | sed -E 's/-[0-9][0-9A-Za-z.]*\.jar$//')
   [ "$base" = "${jar%.jar}" ] && continue  # no version in the name
