@@ -3,7 +3,7 @@ FROM python:3.15-slim
 
 # What configops needs comes from requirements.lock: exact versions, each checked against its hash, so the image
 # built today and the one built next month hold the same code. After changing pyproject.toml's dependencies:
-#   uv pip compile pyproject.toml --generate-hashes --python-version 3.14 --python-platform linux -o requirements.lock
+#   uv pip compile pyproject.toml --generate-hashes --python-version 3.15 --python-platform linux -o requirements.lock
 WORKDIR /app
 COPY requirements.lock pyproject.toml README.md LICENSE ./
 COPY configops/ configops/
