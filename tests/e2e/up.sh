@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 export GEOSERVER_TAG=3.0.2.2  # GeoServer Cloud
 export POSTGIS_IMAGE=postgis/postgis:18-3.7
 export RABBITMQ_IMAGE=rabbitmq:4.4-alpine
-export STANDARD_GEOSERVER_VERSION=3.0.2  # the newest standard GeoServer; tests/versions.py keeps these up to date
+export STANDARD_GEOSERVER_VERSION=3.0.3  # the newest standard GeoServer; tests/versions.py keeps these up to date
 export STANDARD_2_GEOSERVER_VERSION=2.28.6  # the newest of the 2.28 series
 if [ "${1:-}" = "down" ]; then
   docker compose --profile cloud --profile standard down -v

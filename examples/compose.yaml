@@ -10,7 +10,7 @@ services:
     ports: ["5433:5432"]
     healthcheck: {test: ["CMD", "pg_isready", "-U", "postgres"], interval: 3s, retries: 40}
   geoserver:
-    image: docker.osgeo.org/geoserver:3.0.2
+    image: docker.osgeo.org/geoserver:3.0.3
     depends_on: {db: {condition: service_healthy}}
     environment:
       SKIP_DEMO_DATA: "true"
