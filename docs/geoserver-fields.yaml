@@ -7,8 +7,8 @@
 #   cloud: / standard: the status on GeoServer Cloud or on standard GeoServer, where it differs (cloud: cant, with the note)
 #   none: not configuration (ids, timestamps, values worked out by GeoServer or configops)
 versions:
-  geoserver: 3.0.2
-  geowebcache: 2.0.2
+  geoserver: 3.0.3
+  geowebcache: 2.0.3
 pages:
   Workspaces:
     WorkspaceInfoImpl:
@@ -1576,6 +1576,8 @@ pages:
       blobStoreId:
         status: 'yes'
         spec: cache.blobStore
+      memoryCached:
+        status: unsorted
       mimeFormats:
         status: 'yes'
         spec: cache.formats
