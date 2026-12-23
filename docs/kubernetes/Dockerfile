@@ -8,7 +8,7 @@
 ARG CONFIGOPS_VERSION=0.2.0
 ARG CONFIGOPS_IMAGE=ghcr.io/yibbzz/geoserver-configops
 
-FROM busybox:1.37 AS project
+FROM busybox:1.38 AS project
 ARG PROJECT
 COPY ${PROJECT}/ /project/
 RUN find /project \( -name 'secrets.yaml' -o -name 'secrets.yml' -o -name '.env' -o -name '*.env' \) -type f -delete
