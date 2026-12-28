@@ -213,7 +213,9 @@ def plan_settings(planner, gs, r: Resource) -> None:
     top = to_geoserver(top_spec)
     settings = to_geoserver(spec)
     path, key = settings_paths(ws)
-    live = (gs.get(path) or {}).get(key) or {}
+    # A workspace this apply is to make first: GeoServer 2.28 answers 500 for its settings, not "there are none"
+    there = not ws or gs.exists(f"workspaces/{ws}")
+    live = ((gs.get(path) if there else None) or {}).get(key) or {}
     target = f"{ws} (workspace)" if ws else "global"
 
     if ws:

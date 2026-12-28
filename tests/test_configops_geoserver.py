@@ -299,3 +299,16 @@ def test_a_number_passed_through_for_a_text_field_is_no_change():
     assert compare({"title": "2024"}, {"title": 2024}) == [] and compare({"rootLayerTitle": 2024}, {"rootLayerTitle": "2024"}) == []
     assert compare({"title": "2024"}, {"title": 2025}) == [("title", "2024", 2025)]
     assert compare({"verbose": False}, {"verbose": 0.5}) and compare({"numDecimals": 4}, {"numDecimals": 6})
+
+
+def test_settings_of_a_workspace_that_is_not_there_yet():
+    """GeoServer 2.28 answers 500 for them: they aren't asked for until the workspace is made."""
+    import types
+
+    from configops.server import plan_settings
+
+    gs, fake = client(fail={("GET", "workspaces/new/settings.json"): (500, None, '"workspace" is null')})
+    changes = []
+    planner = types.SimpleNamespace(gs=gs, add=lambda *a, **k: changes.append(a))
+    plan_settings(planner, gs, types.SimpleNamespace(name="own", spec={"workspace": "new", "contact": {"contactPerson": "x"}}))
+    assert [c[:2] for c in changes] == [("+", "settings")]

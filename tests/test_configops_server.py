@@ -58,6 +58,9 @@ class FakeGeoServer:
         }
         self.puts = []
 
+    def exists(self, path):
+        return True
+
     def get(self, path):
         return copy.deepcopy(self.objects.get(path))
 
