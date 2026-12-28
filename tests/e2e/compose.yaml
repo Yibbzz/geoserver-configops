@@ -56,6 +56,11 @@ services:
     command: -scheme http -port 4443 -public-host fakegcs:4443 -backend memory
     volumes: ["./gcs:/data"]  # gcs/<bucket>: the buckets it starts with
     ports: ["${E2E_GCS_PORT:-54443}:4443"]
+  # A remote WMS and WMTS for the cascaded stores: only their capabilities (maps/), which is all GeoServer reads to make them
+  maps:
+    image: nginx:1.28-alpine
+    volumes: ["./maps:/usr/share/nginx/html:ro"]
+    healthcheck: {test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/wms.xml"], interval: 3s, retries: 40}
   # An LDAP directory for the LDAP login test; up.sh adds ldap/users.ldif
   ldap:
     image: osixia/openldap:1.5.0
