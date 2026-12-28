@@ -113,7 +113,7 @@ def test_the_memory_cache(gs, project, capsys):
     # Unticked by hand: drift, put right
     gs.put_tile_layer(f"{WS}:sites", ["EPSG:4326", "EPSG:900913"], ["image/png"], {})
     code, out = configops(capsys, "plan", "-C", str(project))
-    assert code == 2 and "'memoryCached': False" in out, out
+    assert code == 2 and "cache.memoryCached: False -> True" in out, out
     assert configops(capsys, "apply", "-C", str(project))[0] == 0
 
     # Import writes both back

@@ -262,6 +262,7 @@ GeoServerTileLayerInfoImpl.expireCacheList
 GeoServerTileLayerInfoImpl.expireClients
 GeoServerTileLayerInfoImpl.gridSubsets
 GeoServerTileLayerInfoImpl.gutter
+GeoServerTileLayerInfoImpl.memoryCached
 GeoServerTileLayerInfoImpl.metaWidthHeight
 GeoServerTileLayerInfoImpl.mimeFormats
 GeoServerTileLayerInfoImpl.parameterFilters
@@ -272,6 +273,7 @@ GoogleCloudStorageBlobStoreInfo.prefix
 GoogleCloudStorageBlobStoreInfo.projectId
 GoogleCloudStorageBlobStoreInfo.quotaProjectId
 GoogleCloudStorageBlobStoreInfo.useDefaultCredentialsChain
+HeapKeyValueStoreInfo.maxSizeMB
 ImageProcessingInfoImpl.allowInterpolation
 ImageProcessingInfoImpl.memoryCapacity
 ImageProcessingInfoImpl.memoryThreshold
@@ -380,6 +382,11 @@ LogoutFilterConfig.formLogoutChain
 LogoutFilterConfig.redirectURL
 MasterPasswordProviderConfig.loginEnabled
 MasterPasswordProviderConfig.readOnly
+MemoryCacheInfo.backend
+MemoryCacheInfo.enabled
+MemoryCacheInfo.passthrough
+MemoryCacheInfo.statsInterval
+MemoryCacheInfo.timeToLive
 MetadataLinkInfoImpl.content
 MetadataLinkInfoImpl.metadataType
 MetadataLinkInfoImpl.type
