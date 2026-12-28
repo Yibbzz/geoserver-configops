@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+**Fixed**
+
+- GeoServer 3.0.3's default REST rule (`/**` for `GET`, `HEAD` and `OPTIONS`) is known as GeoServer's own. `apply --prune` removed it in a project that manages security, and `import --security` wrote it out as an `AccessRule` that didn't validate.
+- An `AccessRule`'s `rest.methods` can have `OPTIONS`.
+- A server that answers 503 with a long `Retry-After` is asked again after 30 seconds at most, not after as long as it says (an hour, for some).
+- SLD 1.1 styles, as QGIS writes them, are sent to GeoServer as SLD 1.1.
+
 ## 0.3.0
 
 A release for GeoServer installed on a server, whose files aren't on a `/data` volume.
