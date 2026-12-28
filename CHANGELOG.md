@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Added**
+
+- GeoServer 3.0.3's in-memory tile cache: `Settings` `global.memoryCache` turns it on and sets it up, and a layer's or group's `cache.memoryCached` puts its tiles in it. `import` writes both back. On an older GeoServer `plan` shows them as `!` and leaves them out.
+
 ## 0.3.1
 
 **Fixed**

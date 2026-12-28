@@ -68,7 +68,7 @@ def names_of(items) -> list[str]:
 # Tile cache options the files may set, beyond gridsets and formats: spec name -> GeoWebCache's
 TILE_EXTRAS = ("levels", "expireByZoom", "warningSkips")  # read from the tile layer's XML
 CACHE_OPTIONS = {"metaTiles": "metaWidthHeight", "gutter": "gutter", "expireCache": "expireCache", "expireClients": "expireClients",
-                 "blobStore": "blobStoreId"}
+                 "blobStore": "blobStoreId", "memoryCached": "memoryCached"}
 
 
 def wanted_filters(filters: dict) -> dict:
@@ -138,6 +138,8 @@ def live_cache(tile_layer: dict | None, wanted: dict | bool = False, filters: di
     for key, gwc in CACHE_OPTIONS.items():
         if isinstance(wanted, dict) and key in wanted:
             out[key] = tile_layer.get(gwc)
+            if key == "memoryCached":  # left out by GeoServer until it is first set
+                out[key] = bool(out[key])
     if isinstance(wanted, dict) and "parameterFilters" in wanted:
         out["parameterFilters"] = compared_filters(filters or {}, wanted["parameterFilters"])
     return out

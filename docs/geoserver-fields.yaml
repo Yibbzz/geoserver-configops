@@ -1577,9 +1577,10 @@ pages:
         status: 'yes'
         spec: cache.blobStore
       memoryCached:
-        status: 'no'
+        status: 'yes'
+        spec: layer.cache.memoryCached
         standard-2: cant
-        note: 'new in GeoServer 3.0.3 (2.28 has no such setting): "Use the in-memory tile cache for this layer", without effect until the caching defaults turn that cache on'
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
       mimeFormats:
         status: 'yes'
         spec: cache.formats
@@ -1939,6 +1940,38 @@ pages:
         test: test_e2e_standard_only.py::test_standard_geoserver_takes_them_and_the_services_show_it
         note: GeoServer Cloud switches disk quota off (GWC_DISKQUOTA_DISABLED) and has no REST endpoint for it
         cloud: cant
+    MemoryCacheInfo:
+      enabled:
+        status: 'yes'
+        spec: settings.global.memoryCache.enabled
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
+      timeToLive:
+        status: 'yes'
+        spec: settings.global.memoryCache.timeToLive
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
+      passthrough:
+        status: 'yes'
+        spec: settings.global.memoryCache.passthrough
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
+      statsInterval:
+        status: 'yes'
+        spec: settings.global.memoryCache.statsInterval
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
+      backend:
+        status: 'yes'
+        spec: settings.global.memoryCache.maxSizeMB
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
+    HeapKeyValueStoreInfo:
+      maxSizeMB:
+        status: 'yes'
+        spec: settings.global.memoryCache.maxSizeMB
+        standard-2: cant
+        note: new in GeoServer 3.0.3 (2.28 has no such setting)
   Security:
     SecurityManagerConfig:
       roleServiceName:

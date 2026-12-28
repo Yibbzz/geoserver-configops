@@ -2789,6 +2789,35 @@
                 }
               }
             },
+            "memoryCache": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "GeoWebCache's in-memory tile cache, used by the layers whose cache sets memoryCached. GeoServer 3.0.3 or later: on an older one plan shows it as ! and leaves it out",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "passthrough": {
+                  "type": "boolean",
+                  "description": "true (the default): tiles are kept in the layer's blob store as well; false: in memory only"
+                },
+                "timeToLive": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "seconds a tile stays in memory, for layers without an expireCache of their own (300)"
+                },
+                "statsInterval": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "seconds between two lines of statistics per layer in GeoServer's log (300); 0 for none"
+                },
+                "maxSizeMB": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "the most memory the tiles take on each GeoServer node, in MB (64): for the heap backend GeoServer comes with"
+                }
+              }
+            },
             "diskQuota": {
               "type": "object",
               "additionalProperties": false,
@@ -4455,6 +4484,10 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "memoryCached": {
+              "type": "boolean",
+              "description": "Keep this layer's tiles in GeoServer's in-memory tile cache too, once Settings global.memoryCache turns it on. GeoServer 3.0.3 or later: on an older one plan shows it as ! and leaves it out"
             },
             "warningSkips": {
               "type": "array",

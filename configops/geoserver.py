@@ -514,7 +514,7 @@ class GeoServer:
     def put_tile_layer(self, name: str, gridsets: list[str], formats: list[str], options: dict | None = None) -> None:
         """
         Cache `name` in these gridsets and image formats (creating or replacing its settings).
-        `options`: metaTiles [w, h], gutter (pixels), expireCache and expireClients (seconds).
+        `options`: metaTiles [w, h], gutter (pixels), expireCache and expireClients (seconds), memoryCached.
         """
         options = options or {}
         extra = ""
@@ -525,6 +525,8 @@ class GeoServer:
         for key in ("gutter", "expireCache", "expireClients"):
             if key in options:
                 extra += f"<{key}>{int(options[key])}</{key}>"
+        if "memoryCached" in options:
+            extra += f"<memoryCached>{str(options['memoryCached']).lower()}</memoryCached>"
         if options.get("blobStore"):
             extra += f"<blobStoreId>{escape(options['blobStore'])}</blobStoreId>"
         if options.get("parameterFilters"):
@@ -613,6 +615,13 @@ class GeoServer:
         """(major, minor) of GeoServer's version, or None if it won't say."""
         numbers = re.findall(r"\d+", self.version)
         return tuple(int(n) for n in numbers[:2]) if len(numbers) >= 2 else None
+
+    @property
+    def release(self) -> tuple[int, ...] | None:
+        """(major, minor, patch) of GeoServer's version, or None if it won't say. A version without a patch
+        number (3.0-SNAPSHOT) counts as the newest of its series."""
+        m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", self.version)
+        return (int(m[1]), int(m[2]), int(m[3]) if m[3] else sys.maxsize) if m else None
 
     def default_meta_tiles(self) -> list[int]:
         """The caching defaults' metatiling (gwc-gs.xml), read once; 4 x 4 if it can't be read."""
