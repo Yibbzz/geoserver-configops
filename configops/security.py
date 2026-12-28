@@ -32,11 +32,12 @@ BUILT_IN_ROLES = {"ADMIN", "GROUP_ADMIN"}
 DEFAULT_RULES = {
     "layers": {"*.*.r", "*.*.w"},
     "services": {"wfs.CreateStoredQuery", "wfs.DropStoredQuery"},
-    "rest": {"/**:GET,HEAD", "/**:POST,DELETE,PUT"},
+    "rest": {"/**:GET,HEAD", "/**:GET,HEAD,OPTIONS", "/**:POST,DELETE,PUT"},  # with OPTIONS since GeoServer 3.0.3
 }
 # The roles each has in a fresh GeoServer. One with other roles (everyone may write, say) is shown as unmanaged
 DEFAULT_RULE_ROLES = {"*.*.r": ["*"], "*.*.w": ["ADMIN", "GROUP_ADMIN"], "wfs.CreateStoredQuery": ["ADMIN", "GROUP_ADMIN"],
-                      "wfs.DropStoredQuery": ["ADMIN", "GROUP_ADMIN"], "/**:GET,HEAD": ["ADMIN"], "/**:POST,DELETE,PUT": ["ADMIN"]}
+                      "wfs.DropStoredQuery": ["ADMIN", "GROUP_ADMIN"], "/**:GET,HEAD": ["ADMIN"],
+                      "/**:GET,HEAD,OPTIONS": ["ADMIN"], "/**:POST,DELETE,PUT": ["ADMIN"]}
 
 
 def changed_default(add, kind: str, key: str, roles: list[str]) -> None:
