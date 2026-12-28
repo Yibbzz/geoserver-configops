@@ -66,8 +66,8 @@ def compare(live: dict, wanted: dict, path: str = "") -> list[tuple[str, object,
         here, value = unwrap(here), unwrap(value)
         if value == [] and here is None:
             continue  # GeoServer drops an empty list
-        if here != value:
-            out.append((name, here, value))
+        if here != value and not (isinstance(here, str) != isinstance(value, str) and str(here) == str(value)):
+            out.append((name, here, value))  # not `geoserver: { title: 2024 }`: a number in the files, text in GeoServer
     return out
 
 

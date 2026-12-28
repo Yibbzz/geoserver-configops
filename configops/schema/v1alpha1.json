@@ -956,13 +956,9 @@
                 "minLength": 1
               },
               "standard": {
-                "enum": [
-                  "ISO19115:2003",
-                  "FGDC",
-                  "TC211",
-                  "19139",
-                  "other"
-                ]
+                "type": "string",
+                "minLength": 1,
+                "description": "ISO19115:2003 (the default), FGDC, TC211, 19139 or other in GeoServer's web UI; its REST API takes any"
               }
             }
           }
@@ -1868,13 +1864,9 @@
                 "minLength": 1
               },
               "standard": {
-                "enum": [
-                  "ISO19115:2003",
-                  "FGDC",
-                  "TC211",
-                  "19139",
-                  "other"
-                ]
+                "type": "string",
+                "minLength": 1,
+                "description": "ISO19115:2003 (the default), FGDC, TC211, 19139 or other in GeoServer's web UI; its REST API takes any"
               }
             }
           }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- Text that is only a number, `true` or `false` (a layer titled `2024`, a postcode `53211`, a keyword) is read back as text. GeoServer's JSON has it as a number, so `plan` showed the same change after every `apply`, and `import` failed or wrote files that don't validate.
+- `import` leaves out a metadata link that has no URL, which its own files didn't validate with, and says so for a service's.
+- A layer's or group's metadata link can have any `standard`, as GeoServer takes any: `import` wrote files that didn't validate for one the list lacked, such as `Other`.
+
 ## 0.4.0
 
 **Added**

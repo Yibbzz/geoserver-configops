@@ -372,8 +372,9 @@ def to_spec(resource: dict, layer: dict) -> dict:
     if wfs:
         out["wfs"] = wfs
     links = as_list((resource.get("metadataLinks") or {}).get("metadataLink"))
+    links = [m for m in links if m.get("content")]  # one without its URL links to nothing, and the spec requires it
     if links:
-        out["metadataLinks"] = [{"url": m.get("content"), "type": m.get("type"), "standard": m.get("metadataType")} for m in links]
+        out["metadataLinks"] = [{"url": m["content"], "type": m.get("type"), "standard": m.get("metadataType")} for m in links]
     meta = entries(resource)
     if str((meta.get("cachingEnabled") or {}).get("$", "")).lower() == "true" and (meta.get("cacheAgeMax") or {}).get("$"):
         out["httpCache"] = {"maxAge": int(meta["cacheAgeMax"]["$"])}

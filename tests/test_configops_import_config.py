@@ -136,3 +136,26 @@ def test_a_security_objects_password_is_imported_as_a_secret_not_its_value():
     assert found[0]["spec"]["config"] == {"serverURL": "ldap://x", "password": {"secret": "corp-ldap-auth", "key": "password"},
                                           "passwordEncoderName": "plain"}
     assert notes[0] == ("AuthProvider corp-ldap: password can't be written to the files: put it in Secret corp-ldap-auth (key: password)")
+
+
+def test_a_metadata_link_without_a_url_is_left_out():
+    """As GeoServer's sample data has it: only an `about`, which the spec doesn't have."""
+    objects = fresh()
+    objects["services/wcs/settings"]["wcs"]["metadataLink"] = {"type": "undef", "about": "http://geoserver.org", "metadataType": "other"}
+    objects["services/wfs/settings"]["wfs"]["metadataLink"] = {"type": "text/xml", "content": "https://example.org/wfs"}
+    found, notes = import_config.settings_resources(FakeGeoServer(objects))
+    assert notes == ["service wcs has a metadata link without a URL: not imported"]
+    assert [r["spec"] for r in found] == [{"metadataLink": {"url": "https://example.org/wfs", "type": "text/xml"}}]
+
+
+def test_a_layers_metadata_links_as_the_spec_takes_them():
+    from jsonschema import validate
+
+    from configops.details import to_spec
+    from configops.validate import schema
+
+    links = to_spec({"metadataLinks": {"metadataLink": [
+        {"type": "text/html", "metadataType": "Other", "content": "https://example.org"}, {"type": "text/html", "metadataType": "other"}]}}, {}
+    )["metadataLinks"]
+    assert links == [{"url": "https://example.org", "type": "text/html", "standard": "Other"}]
+    validate(links, schema()["$defs"]["layer"]["properties"]["metadataLinks"])

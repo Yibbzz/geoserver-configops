@@ -136,10 +136,17 @@ def settings_resources(gs) -> tuple[list[dict], list[str]]:
         notes.append(f"workspace {ws} has settings of its own: written as Settings {resource_name(ws)[0]}-settings")
 
     workspaces = gs.names("workspaces", "workspace")
+    def without_empty_link(view: dict, label: str) -> dict:
+        """No metadataLink without its URL, which the spec requires (GeoServer's sample data has some, with only an `about`)."""
+        if view["metadataLink"] and "url" not in view["metadataLink"]:
+            notes.append(f"service {label} has a metadata link without a URL: not imported")
+            view["metadataLink"] = {}
+        return view
+
     for name in SERVICES:
         props = defs[f"service_{name}"]["properties"]
         live = (gs.get(f"services/{name}/settings") or {}).get(name) or {}
-        live = {**live, **service_view(live)}
+        live = {**live, **without_empty_link(service_view(live), name)}
         spec = differing(live, props, {**DEFAULTS["service"], **DEFAULTS[name]})
         if spec:
             found.append(resource("Service", name, spec))
@@ -147,7 +154,7 @@ def settings_resources(gs) -> tuple[list[dict], list[str]]:
             own = (gs.get(f"services/{name}/workspaces/{ws}/settings") or {}).get(name)
             if own is None:
                 continue
-            own = {**own, **service_view(own)}
+            own = {**own, **without_empty_link(service_view(own), f"{name} ({ws})")}
             spec = {"service": name, "workspace": ws, **differing(own, props, {k: unwrap(v) for k, v in live.items()})}
             found.append(resource("Service", f"{resource_name(ws)[0]}-{name}", spec))
     return found, notes
