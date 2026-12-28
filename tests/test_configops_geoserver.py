@@ -279,3 +279,36 @@ def test_an_sld_is_sent_as_the_version_it_declares():
     # the XML declaration's version is not the SLD's
     assert sld_version('<?xml version="1.0"?><StyledLayerDescriptor xmlns="http://www.opengis.net/sld">') is None
     assert style_content_type(".mbstyle", '{"version": 8}') == "application/vnd.geoserver.mbstyle+json"
+
+
+def test_text_that_reads_as_a_number_stays_text():
+    """GeoServer's JSON writes the title "2024" as 2024 and the keyword "true" as true."""
+    gs, _ = client(objects={"x": {"featureType": {
+        "title": 2024, "abstract": True, "name": 7, "enabled": True, "maxFeatures": 10, "keywords": {"string": [2026, True, "a"]},
+        "internationalTitle": {"@class": "map", "cy": 2028}, "description": {"cy": 1}, "nativeBoundingBox": {"minx": 1.5},
+        "metadataLinks": {"metadataLink": [{"type": "text/html", "content": 2029}]}}}})
+    assert gs.get("x")["featureType"] == {
+        "title": "2024", "abstract": "true", "name": "7", "enabled": True, "maxFeatures": 10, "keywords": {"string": ["2026", "true", "a"]},
+        "internationalTitle": {"@class": "map", "cy": "2028"}, "description": {"cy": "1"}, "nativeBoundingBox": {"minx": 1.5},
+        "metadataLinks": {"metadataLink": [{"type": "text/html", "content": "2029"}]}}
+
+
+def test_a_number_passed_through_for_a_text_field_is_no_change():
+    from configops.server import compare
+
+    assert compare({"title": "2024"}, {"title": 2024}) == [] and compare({"rootLayerTitle": 2024}, {"rootLayerTitle": "2024"}) == []
+    assert compare({"title": "2024"}, {"title": 2025}) == [("title", "2024", 2025)]
+    assert compare({"verbose": False}, {"verbose": 0.5}) and compare({"numDecimals": 4}, {"numDecimals": 6})
+
+
+def test_settings_of_a_workspace_that_is_not_there_yet():
+    """GeoServer 2.28 answers 500 for them: they aren't asked for until the workspace is made."""
+    import types
+
+    from configops.server import plan_settings
+
+    gs, fake = client(fail={("GET", "workspaces/new/settings.json"): (500, None, '"workspace" is null')})
+    changes = []
+    planner = types.SimpleNamespace(gs=gs, add=lambda *a, **k: changes.append(a))
+    plan_settings(planner, gs, types.SimpleNamespace(name="own", spec={"workspace": "new", "contact": {"contactPerson": "x"}}))
+    assert [c[:2] for c in changes] == [("+", "settings")]

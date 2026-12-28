@@ -156,6 +156,26 @@ def subset_xml(gridset: str, levels: dict) -> str:
     return f"<gridSubset>{out}</gridSubset>"
 
 
+# GeoServer's fields that hold text, whatever object they are in
+TEXT = {"title", "abstract", "abstrct", "abstractTxt", "description", "name", "nativeName", "source", "string",
+        "maintainer", "fees", "accessConstraints", "onlineResource", "schemaBaseURL",
+        "contactPerson", "contactOrganization", "contactPosition", "contactEmail", "contactVoice", "contactFacsimile", "welcome",
+        "address", "addressType", "addressDeliveryPoint", "addressCity", "addressState", "addressPostalCode", "addressCountry",
+        "type", "content", "metadataType", "about", "headerName", "headerValue", "authKey", "user", "username"}
+
+
+def with_text(value, text: bool = False):
+    """GeoServer's JSON with its text fields as text. GeoServer writes any text that reads as a number or a boolean as
+    one: a postcode "53211" as 53211, a title "true" as true. (It leaves "01234" and "1.50" as text: nothing is lost.)"""
+    if isinstance(value, dict):  # internationalTitle and the like: {language: text}
+        return {k: with_text(v, k in TEXT or k.startswith("international") or (text and not k.startswith("@"))) for k, v in value.items()}
+    if isinstance(value, list):
+        return [with_text(v, text) for v in value]
+    if text and isinstance(value, (bool, int, float)):
+        return str(value).lower() if isinstance(value, bool) else str(value)
+    return value
+
+
 def tile_extras(xml: str) -> dict:
     """A tile layer's zoom limits per gridset, expiry by zoom level and warning skips, in the files' form."""
     root = ET.fromstring(xml)
@@ -242,7 +262,7 @@ class GeoServer:
         if r.status_code == 404:
             return None
         try:
-            return r.json()
+            return with_text(r.json())
         except ValueError:  # 200 and a page that isn't GeoServer's: a proxy's or a single sign-on's
             raise GeoServerError("GET", path, r.status_code, "the answer isn't JSON: is something in front of GeoServer "
                                                               "(a proxy, a login page) answering instead? " + r.text[:120]) from None
