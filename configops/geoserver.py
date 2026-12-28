@@ -23,6 +23,8 @@ from urllib3.util.retry import Retry
 
 from . import secrets
 
+RETRY_AFTER_MAX = 30  # seconds
+
 def timeout() -> float:
     """Seconds to wait for one answer: 60, or $CONFIGOPS_TIMEOUT (bounding boxes of a very large table take longer)."""
     try:
@@ -57,11 +59,20 @@ def style_content_type(suffix: str, body: str) -> str:
     return STYLE_TYPES[suffix]
 
 
+class CappedRetry(Retry):
+    """Waits as long as a server's Retry-After asks, up to RETRY_AFTER_MAX: one that is down for maintenance can ask
+    for an hour, and urllib3 would sleep through it before every try."""
+
+    def get_retry_after(self, response):
+        asked = super().get_retry_after(response)
+        return None if asked is None else min(asked, RETRY_AFTER_MAX)
+
+
 def http_session() -> requests.Session:
     """A session that tries again, twice, when a server drops the connection or is briefly unavailable."""
     session = requests.Session()
-    retry = Retry(total=2, connect=2, read=2, status=2, backoff_factor=0.5,
-                  status_forcelist=(502, 503, 504), allowed_methods=("GET", "HEAD"), raise_on_status=False)
+    retry = CappedRetry(total=2, connect=2, read=2, status=2, backoff_factor=0.5,
+                        status_forcelist=(502, 503, 504), allowed_methods=("GET", "HEAD"), raise_on_status=False)
     adapter = HTTPAdapter(max_retries=retry)
     session.mount("https://", adapter)
     session.mount("http://", adapter)

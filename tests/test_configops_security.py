@@ -55,6 +55,7 @@ spec: { rest: { path: /rest/workspaces/uk/**, methods: [GET] }, roles: [EDITOR] 
 """
 
 DEFAULT_REST = "/**;GET,HEAD=ADMIN\n/**;POST,DELETE,PUT=ADMIN\n"
+DEFAULT_REST_303 = "/**;GET,HEAD,OPTIONS=ADMIN\n/**;POST,DELETE,PUT=ADMIN\n"  # GeoServer 3.0.3
 
 
 class FakeGeoServer:
@@ -296,3 +297,12 @@ def test_a_password_is_checked_against_geoservers_digest_without_logging_in(tmp_
     assert plan(tmp_path, gs) == [] and logins == []  # the digest matches: no login
     monkeypatch.setattr(security.SecurityFiles, "user_password", lambda self, name: digest1("changed-in-the-ui"))
     assert plan(tmp_path, gs) == [] and logins == ["alice"]  # it doesn't: the login decides
+
+
+@pytest.mark.parametrize("rest_file", [DEFAULT_REST, DEFAULT_REST_303])
+def test_each_versions_default_rest_rules_are_never_pruned(tmp_path, gs, rest_file):
+    gs.rest_file = rest_file
+    for c in plan(tmp_path, gs, prune=True):
+        c.run()
+    assert gs.rest_file == "/rest/workspaces/uk/**;GET=EDITOR\n" + rest_file
+    assert plan(tmp_path, gs) == []
