@@ -73,7 +73,8 @@ def default_style(ft: dict) -> str:
 # GeoWebCache's own gridsets; any other a layer is cached in is written as a Gridset
 BUILT_IN_GRIDSETS = re.compile(r"^(EPSG:(4326|900913|3857|4258)|GlobalCRS84(Pixel|Scale|Geometric)|GoogleCRS84Quad|"
                                r"WebMercatorQuad|WorldCRS84Quad|UPS(Arctic|Antarctic)WGS84Quad(x2)?|UTM\d\dWGS84Quad(x2)?)$")
-GWC_DEFAULTS = {"metaWidthHeight": [4, 4], "gutter": 0, "expireCache": 0, "expireClients": 0, "blobStoreId": None}
+GWC_DEFAULTS = {"metaWidthHeight": [4, 4], "gutter": 0, "expireCache": 0, "expireClients": 0, "blobStoreId": None,
+                "memoryCached": False}
 
 
 ATTRIBUTE_DEFAULTS = {"nillable": True, "minOccurs": 0, "maxOccurs": 1}

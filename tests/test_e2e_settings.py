@@ -76,10 +76,10 @@ def example(props: dict) -> dict:
     out = {}
     for name, prop in props.items():
         if name in ("geoserver", "workspace", "masterPassword", "tileCaching", "service", "security", "requestLogging", "urlChecks",
-                    "cors", "contentSecurityPolicy", "diskQuota"):
+                    "cors", "contentSecurityPolicy", "diskQuota", "memoryCache"):
             # the master password needs a real Secret; tile caching defaults are a file GeoServer reads when it starts
             # (test_e2e_tiles.py); security: test_e2e_auth.py; request logging and URL checks: test_e2e_url_checks.py;
-            # CORS, CSP and the disk quota: test_e2e_standard_only.py
+            # CORS, CSP and the disk quota: test_e2e_standard_only.py; the memory cache: test_e2e_memory_cache.py
             continue
         if prop.get("$ref") == "#/$defs/translations":
             out[name] = {"cy": f"e2e {name} cy"}

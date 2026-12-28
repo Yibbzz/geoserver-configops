@@ -86,6 +86,7 @@ What the GeoServer Cloud 3.0 images include decides what's possible: the vector 
 | Parameter filters | Yes | `cache.parameterFilters`, with `case` and `locale` to normalise values |
 | Published and cached zoom levels, bounds per gridset | Yes | `cache.levels` |
 | Expiry by zoom level, warning skips | Yes | `cache.expireByZoom`, `cache.warningSkips` |
+| In-memory tile cache | Yes | `cache.memoryCached` (GeoServer 3.0.3) |
 | **Security:** who may read, write, administer | Yes | `AccessRule` with `layer:` |
 
 ### Layer groups
@@ -154,6 +155,7 @@ What the GeoServer Cloud 3.0 images include decides what's possible: the vector 
 | --- | --- | --- |
 | Tile layers | Yes | Each layer's and group's `cache:`. Not format modifiers: GeoServer keeps them, but its tile layers never use them |
 | Caching defaults | Yes | `Settings` `global.tileCaching`, with multi-layer caching, metatiling and seeding threads; GeoServer reads them when its services start |
+| In-memory tile cache | Yes | `Settings` `global.memoryCache` (GeoServer 3.0.3). The heap backend; an extension's backend is kept as it is |
 | Gridsets (your own) | Yes | `Gridset`, e.g. British National Grid; description, level names, pixel size, axis order |
 | Disk quota | Standard only | `Settings` `global.diskQuota`. GeoServer Cloud switches it off (`GWC_DISKQUOTA_DISABLED`), has no REST endpoint for it (404), and would read its settings from each pod's own folder |
 | Blob stores: a folder, S3 | Yes | `BlobStore` `type: file` (on the data volume) or `s3`; `cache.blobStore` |

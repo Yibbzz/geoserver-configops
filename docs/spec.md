@@ -146,7 +146,7 @@ spec:
 | `style` | no | GeoServer's default for the geometry | Default style |
 | `styles` | no | none | Extra styles |
 | `enabled`, `advertised`, `queryable` | no | `true` | Publishing switches. GeoServer makes a new layer turned on whatever it is asked, so a new layer with `enabled: false` is on for the one request that makes it, and off from the next; likewise a new layer with `attributes` is off from the request after the one that makes it until only those attributes are listed. To keep a new layer from being read at all in that moment, give it an `AccessRule`: rules are made before layers |
-| `cache` | no | `false` | `true`, or `{ gridsets, formats, metaTiles: [w, h], gutter, expireCache, expireClients }`: the gridsets (GeoWebCache's own, or a `Gridset`), image formats, tiles drawn at once, pixels drawn around each tile, how long (seconds) the cache and clients keep a tile, and `blobStore`: the `BlobStore` the tiles go in. `parameterFilters` and `seed`: see below. Only the options set are compared |
+| `cache` | no | `false` | `true`, or `{ gridsets, formats, metaTiles: [w, h], gutter, expireCache, expireClients }`: the gridsets (GeoWebCache's own, or a `Gridset`), image formats, tiles drawn at once, pixels drawn around each tile, how long (seconds) the cache and clients keep a tile, `blobStore`: the `BlobStore` the tiles go in, and `memoryCached` (GeoServer 3.0.3): `true` to keep them in memory too, once `Settings` `global.memoryCache` turns that cache on. `parameterFilters` and `seed`: see below. Only the options set are compared |
 | `attribution` | no | none | Text clients must show, e.g. "Contains OS data © Crown copyright and database right 2026"; or `{ title, link, logo: { url, width, height, type } }` |
 | `filter` | no | none | A CQL filter: only these features are published, e.g. `"flood_zone = 'FZ3'"` |
 | `wfs` | no | the WFS service's | `{ maxFeatures, decimals, skipNumberMatched, otherCRS: [EPSG:4326, …], padWithZeros, forcedDecimal, encodeMeasures }`: this layer's WFS settings (`padWithZeros` writes decimals up to `decimals`, `forcedDecimal` never writes scientific notation, `encodeMeasures` writes M values, `simpleConversion` also serves an app-schema layer as simple features) |
@@ -520,6 +520,20 @@ At most one `Settings` for the global settings and one per workspace.
 - `diskQuota`: GeoWebCache's disk quota, which drops the least used tiles once the cache is too big: `enabled`, `quotaStore` (`HSQL`, or `JDBC` with GeoWebCache's own `gwc/geowebcache-diskquota-jdbc.xml`), `globalQuota` (bytes, or `2 GiB`), `globalExpirationPolicyName` (`LFU` or `LRU`), `cacheCleanUpFrequency` and `cacheCleanUpUnits` (`SECONDS` ... `DAYS`), `maxConcurrentCleanUps`, `layerQuotas: [{ layer: <workspace:name>, quota, expirationPolicyName }]`. GeoWebCache's REST API changes the quota only until a restart, so `apply` also writes `gwc/geowebcache-diskquota.xml`; a new `quotaStore` is used after a restart.
 
 **Tile caching defaults** (the web UI's *Caching Defaults* page) are `global.tileCaching`, in GeoServer's own names: `cacheLayersByDefault`, `cacheNonDefaultStyles`, `directWMSIntegrationEnabled`, `requireTiledParameter`, `WMSCEnabled`, `TMSEnabled`, `WMTSEnabled`, `securityEnabled`, `innerCachingEnabled`, `persistenceEnabled`, `metaTilingX`, `metaTilingY`, `gutter`, `defaultCachingGridSetIds`, `defaultCoverageCacheFormats`, `defaultVectorCacheFormats`, `defaultOtherCacheFormats`, `multiLayerCachingEnabled`, `metaTilingThreads`, `seederCorePoolSize`, `seederMaxPoolSize`, `cacheWarningSkips`, `lockProviderName` (GeoServer Cloud needs its clustering lock provider: change it only if you know why). GeoServer keeps them in a file it reads only when its services start, so `apply` writes the file and says to restart them (`kubectl rollout restart` the GeoServer deployments); `plan` compares the file.
+
+**The in-memory tile cache** (GeoServer 3.0.3, on the *Caching Defaults* page) is `global.memoryCache`. It keeps the tiles of the layers and groups whose `cache` sets `memoryCached: true`, and does nothing for the others:
+
+```yaml
+  global:
+    memoryCache:
+      enabled: true
+      passthrough: true     # the default: tiles go in the layer's blob store as well; false: in memory only
+      timeToLive: 120       # seconds, for layers without an expireCache of their own (default 300)
+      maxSizeMB: 256        # on each GeoServer node (default 64)
+      statsInterval: 300    # seconds between lines of statistics in the log; 0 for none
+```
+
+Only the `memoryCache` settings a file gives are compared and changed. A layer's `memoryCached` works like its other `cache` options: left out of the file it isn't compared, and the next change to that layer's cache turns it off. GeoServer uses a change at once and empties the cache; with several nodes, the others read it when they reload or restart. `maxSizeMB` is for the heap backend GeoServer comes with: another backend, from an extension, is left as it is, with its settings. On a GeoServer that can't take them, `plan` shows `memoryCache` and `memoryCached` as `!` and leaves them out.
 
 ### Service
 

@@ -1,16 +1,18 @@
 """What not every GeoServer can set, and how plan leaves it out where it can't.
 
 A few of GeoServer's settings don't survive GeoServer Cloud's split into services (the
-reasons are in CLOUD_CANT), and a few came in GeoServer 3.0 (SINCE). Where the GeoServer
+reasons are in CLOUD_CANT), and a few came in a later GeoServer (SINCE). Where the GeoServer
 can't take one, plan shows each the files set as a `!` line saying why, and leaves it out;
 elsewhere it is applied like anything else. configops tells them apart by the version
 GeoServer reports (GeoServer.version).
 
-Three of them are settings of their own, planned here:
+Settings of their own, planned here:
   global.cors                   CORS: an entry in the global settings' metadata, read when GeoServer starts
   global.contentSecurityPolicy  the Content-Security-Policy header: security/csp.xml, read at once
   global.diskQuota              GeoWebCache's disk quota: its REST API changes it in memory only, so
                                 apply also writes gwc/geowebcache-diskquota.xml, which GeoServer reads when it starts
+  global.memoryCache            GeoWebCache's in-memory tile cache, for the layers whose cache is `memoryCached`:
+                                its REST API saves it (gwc/geowebcache.xml) and uses it at once
 """
 
 from __future__ import annotations
@@ -29,12 +31,15 @@ CLOUD_CANT = [
     ("Settings", ("global", "diskQuota"), "it turns GeoWebCache's disk quota off"),
 ]
 CLOUD_STORE_TYPES = {"oracle": "its images don't have Oracle's JDBC driver"}
-# (kind, path in the spec, the GeoServer series it came in): older GeoServers don't have it
+# (kind, path in the spec, the GeoServer it came in, a series or one release of it): older GeoServers don't have it
 SINCE = [
     ("Settings", ("global", "cors"), (3, 0)),
     ("Settings", ("contact", "internationalTitle"), (3, 0)),
     ("Settings", ("global", "tileCaching", "seederCorePoolSize"), (3, 0)),
     ("Settings", ("global", "tileCaching", "seederMaxPoolSize"), (3, 0)),
+    ("Settings", ("global", "memoryCache"), (3, 0, 3)),
+    ("Layer", ("cache", "memoryCached"), (3, 0, 3)),
+    ("LayerGroup", ("cache", "memoryCached"), (3, 0, 3)),
 ]
 LABELS = {"LayerGroup": "group", "Layer": "layer", "Settings": "settings", "Store": "store"}
 
@@ -60,6 +65,14 @@ def remove(r, path: tuple) -> None:
     for step in path[:-1]:
         parent = parent[step]
     del parent[path[-1]]
+    if path[:-1] == ("cache",) and not parent:
+        r.spec["cache"] = True  # still cached: an empty `cache` would mean it isn't
+
+
+def older(gs, since: tuple) -> bool:
+    """Whether this GeoServer came before `since`: (3, 0) or (3, 0, 3). One that won't say counts as the newest."""
+    version = gs.series if len(since) == 2 else gs.release
+    return version is not None and version < since
 
 
 def leave_out_unsupported(planner) -> None:
@@ -71,7 +84,7 @@ def leave_out_unsupported(planner) -> None:
     if not found or series is None:
         return
     for r, path, since in found:
-        if series < since and sets(r, r.kind, path):
+        if older(planner.gs, since) and sets(r, r.kind, path):
             remove(r, path)
             planner.add("!", LABELS[r.kind], r.name, note=f"GeoServer {planner.gs.version} can't set {'.'.join(path)}: "
                                                           f"it came in GeoServer {'.'.join(map(str, since))}")
@@ -100,13 +113,15 @@ def leave_out_on_cloud(planner) -> None:
 
 
 def plan(planner, spec: dict) -> None:
-    """Settings `global.cors`, `global.contentSecurityPolicy` and `global.diskQuota`, those it sets."""
+    """Settings `global.cors`, `global.contentSecurityPolicy`, `global.diskQuota` and `global.memoryCache`, those it sets."""
     if "cors" in spec:
         plan_cors(planner, spec["cors"])
     if "contentSecurityPolicy" in spec:
         plan_csp(planner, spec["contentSecurityPolicy"])
     if "diskQuota" in spec:
         plan_disk_quota(planner, spec["diskQuota"])
+    if "memoryCache" in spec:
+        plan_memory_cache(planner, spec["memoryCache"])
 
 
 def as_list(value) -> list:
@@ -327,6 +342,89 @@ def plan_disk_quota(planner, spec: dict) -> None:
     planner.add("~", "settings", "global (disk quota)", changed, run=run)
 
 
+# --- GeoWebCache's in-memory tile cache (GeoServer 3.0.3)
+
+HEAP = "heapKeyValueStore"  # the backend GeoServer comes with; extensions add others, with settings of their own
+MEMORY_DEFAULTS = {"enabled": False, "passthrough": True, "timeToLive": 300, "statsInterval": 300, "maxSizeMB": 64}
+
+
+def live_memory_cache(xml: str) -> dict:
+    """The memory cache in the files' form, GeoWebCache's defaults for what its answer leaves out. No maxSizeMB with
+    another backend than the heap."""
+    root = ET.fromstring(xml)
+    out: dict = dict(MEMORY_DEFAULTS)
+    for key in ("enabled", "passthrough"):
+        if root.findtext(key) is not None:
+            out[key] = root.findtext(key).strip() == "true"
+    for key in ("timeToLive", "statsInterval"):
+        if root.findtext(key) is not None:
+            out[key] = int(root.findtext(key))
+    backend = root.find("backend")
+    if backend is not None and backend.get("class", HEAP) != HEAP:
+        del out["maxSizeMB"]
+    elif backend is not None and backend.findtext("maxSizeMB") is not None:
+        out["maxSizeMB"] = int(backend.findtext("maxSizeMB"))
+    return out
+
+
+def set_memory_cache(xml: str, wanted: dict) -> str:
+    """The live settings with `wanted` in them: a PUT puts whatever it leaves out back to its default, the backend too."""
+    root = ET.fromstring(xml)
+    for key, value in wanted.items():
+        parent = root
+        if key == "maxSizeMB":
+            parent = root.find("backend")
+            if parent is None:
+                parent = ET.SubElement(root, "backend", {"class": HEAP})
+        element = parent.find(key)
+        if element is None:
+            element = ET.SubElement(parent, key)
+        element.text = text_of(value)
+    return ET.tostring(root, encoding="unicode")
+
+
+def read_memory_cache(gs) -> str | None:
+    """Its settings as XML, or None where GeoServer has no REST endpoint for them."""
+    r = gs.gwc_request("GET", "memorycache.xml", accept="application/xml")
+    if r.status_code == 404:
+        return None
+    if r.status_code != 200:
+        raise GeoServerError("GET", "gwc/memorycache", r.status_code, r.text)
+    return r.text
+
+
+def plan_memory_cache(planner, wanted: dict) -> None:
+    gs = planner.gs
+    xml = read_memory_cache(gs)
+    if xml is None:
+        planner.add("!", "settings", "global", note="this GeoServer can't set global.memoryCache: it has no REST endpoint for it")
+        return
+    live = live_memory_cache(xml)
+    if "maxSizeMB" in wanted and "maxSizeMB" not in live:
+        wanted = {k: v for k, v in wanted.items() if k != "maxSizeMB"}
+        planner.add("!", "settings", "global", note="global.memoryCache.maxSizeMB is for the heap backend, and this GeoServer uses "
+                                                    f"{ET.fromstring(xml).find('backend').get('class')}")
+    changed = [(f"global.memoryCache.{k}", live[k], v) for k, v in wanted.items() if live[k] != v]
+    if not changed:
+        return
+
+    def run():
+        now = read_memory_cache(gs)
+        r = gs.gwc_request("PUT", "memorycache.xml", set_memory_cache(now or "<memoryCache/>", wanted))
+        if r.status_code != 200:
+            raise GeoServerError("PUT", "gwc/memorycache", r.status_code, r.text)
+        print("  note: with several GeoServer nodes, the others use the new memory cache settings after a reload or restart")
+    planner.add("~", "settings", "global (memory cache)", changed, run=run)
+
+
+def import_memory_cache(gs) -> dict:
+    """What differs from GeoWebCache's defaults; {} on a GeoServer without a memory cache."""
+    if older(gs, (3, 0, 3)):
+        return {}
+    xml = read_memory_cache(gs)
+    return {k: v for k, v in live_memory_cache(xml).items() if v != MEMORY_DEFAULTS[k]} if xml else {}
+
+
 # --- import: what differs from a fresh standard GeoServer
 
 QUOTA_DEFAULTS = {"enabled": False, "cacheCleanUpFrequency": 10, "cacheCleanUpUnits": "SECONDS", "maxConcurrentCleanUps": 2,
@@ -341,12 +439,16 @@ def readable_size(n: int) -> str | int:
 
 
 def import_settings(gs) -> dict:
-    """`global` fields for CORS, the Content-Security-Policy and the disk quota, where they aren't a fresh GeoServer's."""
+    """`global` fields for the memory cache, CORS, the Content-Security-Policy and the disk quota, where they aren't a
+    fresh GeoServer's."""
     from pathlib import Path
 
-    if getattr(gs, "cloud", False):
-        return {}
     out: dict = {}
+    memory = import_memory_cache(gs)
+    if memory:
+        out["memoryCache"] = memory
+    if getattr(gs, "cloud", False):
+        return out
     cors = live_cors(((gs.get("settings") or {}).get("global") or {}).get("settings") or {})
     cors = {k: v for k, v in cors.items() if v != CORS_DEFAULTS[k]}
     if cors:

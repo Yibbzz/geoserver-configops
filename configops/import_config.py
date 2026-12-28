@@ -116,7 +116,7 @@ def settings_resources(gs) -> tuple[list[dict], list[str]]:
         top["security"] = security
     from .standard import import_settings
 
-    top.update(import_settings(gs))  # standard GeoServer only
+    top.update(import_settings(gs))
     if top:
         spec["global"] = top
     if spec:

@@ -122,6 +122,8 @@ CLASSES: dict[str, list[tuple[str, str]]] = {
         ("geowebcache", "gcs/GoogleCloudStorageBlobStoreInfo"),
         ("geowebcache", "diskquota/DiskQuotaConfig"),
         ("geowebcache", "diskquota/storage/LayerQuota"),
+        ("geowebcache", "storage/memorycache/MemoryCacheInfo"),
+        ("geowebcache", "storage/memorycache/HeapKeyValueStoreInfo"),
     ],
     "Security": [
         ("geoserver", "security/config/SecurityManagerConfig"),
@@ -541,6 +543,7 @@ DOCUMENTS = [
     (r"^/resource/gwc-gs\.xml$", "GeoServerGWCConfig", ["GWCConfig"]),
     (r"^/gwc/rest/layers/[^/]+$", "GeoServerLayer", ["GeoServerTileLayerInfoImpl"]),
     (r"^/gwc/rest/gridsets/[^/]+$", "gridSet", ["XMLGridSet"]),
+    (r"^/gwc/rest/memorycache$", "memoryCache", ["MemoryCacheInfo"]),
     (r"^/gwc/rest/blobstores/[^/]+$", {
         "FileBlobStore": ["BlobStoreInfo", "FileBlobStoreInfo"], "S3BlobStore": ["BlobStoreInfo", "S3BlobStoreInfo"],
         "AzureBlobStore": ["BlobStoreInfo", "AzureBlobStoreInfo"],
@@ -561,6 +564,7 @@ NESTED = {
     "integerParameterFilter": ["IntegerParameterFilter", "ParameterFilter"],
     "AuthorityURL": ["AuthorityURL"], "Identifier": ["LayerIdentifier"], "ogcapiFeatures": ["FeatureConformance"],
     "defaultValue": ["DimensionDefaultValueSetting"], "expirationRule": ["ExpirationRule"], "coverageView": ["CoverageView"],
+    "backend": ["HeapKeyValueStoreInfo"],
 }
 # Keys a document adds that aren't fields: links, and how lists and maps are wrapped.
 WRAPPERS = {"@key", "$", "@class", "entry", "string", "@name", "link", "@rel", "@type", "@xmlns:atom"}
