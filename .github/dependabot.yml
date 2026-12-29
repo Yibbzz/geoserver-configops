@@ -29,3 +29,5 @@ updates:
     groups:
       docker-kubernetes:
         patterns: ["*"]
+    ignore:  # the image name configops.yaml gives as an example: there is no such registry
+      - dependency-name: "my-project-configops"
